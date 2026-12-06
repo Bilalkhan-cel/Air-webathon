@@ -16,12 +16,18 @@ class RestorePath:
         self.wsgi = wsgi
 
     def __call__(self, environ, start_response):
+        seen = f'{environ.get("PATH_INFO", "")}?{environ.get("QUERY_STRING", "")}'
         if environ.get("PATH_INFO", "").startswith("/api/index"):
             pairs = parse_qsl(environ.get("QUERY_STRING", ""), keep_blank_values=True)
-            original = next((v for k, v in pairs if k == "__p"), "")
-            environ["PATH_INFO"] = "/" + original.lstrip("/")
+            # Vercel can apply the rewrite again to /api/index itself, adding __p=api/index: skip that one.
+            paths = [v.strip("/") for k, v in pairs if k == "__p"]
+            real = [v for v in paths if not v.startswith("api/index")]
+            environ["PATH_INFO"] = "/" + (real[0] if real else "")
             environ["QUERY_STRING"] = urlencode([(k, v) for k, v in pairs if k != "__p"])
-        return self.wsgi(environ, start_response)
+
+        def start(status, headers, exc_info=None):         # shows what Vercel passed in, for debugging
+            return start_response(status, headers + [("X-Shifa-Path", seen[:300].encode("ascii", "replace").decode())], exc_info)
+        return self.wsgi(environ, start)
 
 
 app.wsgi_app = RestorePath(app.wsgi_app)

@@ -1,6 +1,3 @@
 {
-  "rewrites": [{ "source": "/:path*", "destination": "/api/index?__p=:path*" }],
-  "functions": {
-    "api/index.py": { "includeFiles": "clinic/**", "maxDuration": 60 }
-  }
+  "$schema": "https://openapi.vercel.sh/vercel.json"
 }

@@ -1,0 +1,80 @@
+{% from "_macros.html" import icon, csrf %}<!DOCTYPE html>
+{% set lang = current_lang() %}
+{% set is_doc = current_user.is_authenticated and current_user.role == 'doctor' %}
+<html lang="{{ lang }}" dir="{{ 'rtl' if lang == 'ur' else 'ltr' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>{% block title %}{{ t('app') }}{% endblock %} · Shifa Q</title>
+  <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" href="{{ url_for('static', filename='fonts/archivo-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="{{ 'doc' if is_doc else 'pat' }} {% block body_class %}{% endblock %}">
+{% include "_icons.html" %}
+{% set ep = request.endpoint or '' %}
+<header class="topbar">
+  <a class="brand" href="{{ url_for('doctor.dashboard') if is_doc else url_for('patient.home') }}">
+    <span class="brand-mark">{{ icon('logo') }}</span><span>Shifa Q</span>
+    {% if is_doc %}<span class="brand-sub">for clinics</span>{% endif %}
+  </a>
+  {% if is_doc %}
+  <nav class="topnav" aria-label="Clinic">
+    <a href="{{ url_for('doctor.dashboard') }}" {% if ep == 'doctor.dashboard' %}aria-current="page"{% endif %}>{{ icon('ticket', 'sm') }}Today</a>
+    <a href="{{ url_for('doctor.patients') }}" {% if ep in ('doctor.patients', 'doctor.patient') %}aria-current="page"{% endif %}>{{ icon('users', 'sm') }}Patients</a>
+    <a href="{{ url_for('doctor.earnings') }}" {% if ep == 'doctor.earnings' %}aria-current="page"{% endif %}>{{ icon('wallet', 'sm') }}Earnings</a>
+    <a href="{{ url_for('doctor.analytics') }}" {% if ep == 'doctor.analytics' %}aria-current="page"{% endif %}>{{ icon('chart', 'sm') }}Insights</a>
+    <a href="{{ url_for('doctor.settings') }}" {% if ep == 'doctor.settings' %}aria-current="page"{% endif %}>{{ icon('cog', 'sm') }}Clinic</a>
+    <a href="{{ url_for('doctor.plan') }}" {% if ep == 'doctor.plan' %}aria-current="page"{% endif %}>{{ icon('crown', 'sm') }}Plan</a>
+  </nav>
+  {% else %}
+  <nav class="topnav" aria-label="Main">
+    <a href="{{ url_for('patient.home') }}" {% if ep in ('patient.home', 'patient.doctor_profile') %}aria-current="page"{% endif %}>{{ icon('search', 'sm') }}{{ t('find_doctor') }}</a>
+    {% if current_user.is_authenticated %}
+    <a href="{{ url_for('patient.my_tokens') }}" {% if ep in ('patient.my_tokens', 'patient.token', 'patient.pay') %}aria-current="page"{% endif %}>{{ icon('ticket', 'sm') }}{{ t('my_tokens') }}</a>
+    {% endif %}
+  </nav>
+  {% endif %}
+  <div class="topbar-end">
+    {% if not is_doc %}
+    <a class="btn btn-voice btn-sm" href="{{ url_for('patient.voice') }}">{{ icon('mic', 'sm') }}<span>{{ t('book_voice') }}</span></a>
+    <form method="post" action="{{ url_for('auth.set_lang', code='en' if lang == 'ur' else 'ur') }}">
+      {{ csrf() }}<input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+      <button class="lang-btn" type="submit" lang="{{ 'en' if lang == 'ur' else 'ur' }}">{{ t('lang_switch') }}</button>
+    </form>
+    {% endif %}
+    {% if current_user.is_authenticated %}
+    <form method="post" action="{{ url_for('auth.logout') }}">
+      {{ csrf() }}<button class="icon-btn" type="submit" title="{{ t('logout') }}" aria-label="{{ t('logout') }}">{{ icon('logout') }}</button>
+    </form>
+    {% else %}
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('auth.login') }}">{{ t('login') }}</a>
+    {% endif %}
+  </div>
+</header>
+<main id="main" class="{% block main_class %}wrap{% endblock %}">
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, m in msgs %}<div class="flash {{ 'bad' if cat == 'error' else 'ok' }}" role="status">{{ icon('alert' if cat == 'error' else 'check') }}<p>{{ m }}</p></div>{% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+{% if not is_doc and current_user.is_authenticated %}
+<nav class="dock" aria-label="Main">
+  <a href="{{ url_for('patient.home') }}" {% if ep in ('patient.home', 'patient.doctor_profile') %}aria-current="page"{% endif %}>{{ icon('search') }}<span>{{ t('find_doctor') }}</span></a>
+  <a class="dock-mic" href="{{ url_for('patient.voice') }}" aria-label="{{ t('book_voice') }}"><span>{{ icon('mic') }}</span></a>
+  <a href="{{ url_for('patient.my_tokens') }}" {% if ep in ('patient.my_tokens', 'patient.token') %}aria-current="page"{% endif %}>{{ icon('ticket') }}<span>{{ t('my_tokens') }}</span></a>
+</nav>
+{% endif %}
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+  window.SQ = { lang: {{ lang|tojson }}, i18n: { error: {{ t('error')|tojson }} } };
+</script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf %}
+{% block title %}Register your clinic{% endblock %}
+{% block main_class %}wrap mid{% endblock %}
+{% block content %}
+<header class="page-head">
+  <p class="eyebrow">For doctors</p>
+  <h1>Put your clinic online in 2 minutes</h1>
+  <p class="muted">Patients book tokens from home, by form or by talking in Urdu. You get a live queue, patient records and payments in one place. Free for your first 300 tokens.</p>
+</header>
+<form method="post" class="form card">
+  {{ csrf() }}
+  <fieldset>
+    <legend>You</legend>
+    <div class="row2">
+      <label class="field"><span>Full name</span><input name="name" placeholder="Dr. Sara Ahmed" value="{{ form.name or '' }}" required></label>
+      <label class="field"><span>Mobile number (login)</span><input name="phone" type="tel" inputmode="numeric" placeholder="03001234567" value="{{ form.phone or '' }}" required dir="ltr"></label>
+    </div>
+    <div class="row3">
+      <label class="field"><span>Speciality</span>
+        <select name="specialty" required><option value="">Choose…</option>
+          {% for k, s in specialties.items() %}<option value="{{ k }}" {% if form.specialty == k %}selected{% endif %}>{{ s.en }}</option>{% endfor %}</select></label>
+      <label class="field"><span>Qualification</span><input name="qualification" placeholder="MBBS, FCPS" value="{{ form.qualification or '' }}"></label>
+      <label class="field"><span>PMDC no.</span><input name="pmdc" value="{{ form.pmdc or '' }}" dir="ltr"></label>
+    </div>
+    <div class="row2">
+      <label class="field"><span>Years of experience</span><input name="experience" type="number" min="0" max="60" value="{{ form.experience or 5 }}"></label>
+      <label class="field"><span>Password</span><input name="password" type="password" minlength="6" autocomplete="new-password" required dir="ltr"></label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Your clinic</legend>
+    <div class="row2">
+      <label class="field"><span>Clinic name</span><input name="clinic_name" placeholder="Al-Shifa Clinic" value="{{ form.clinic_name or '' }}" required></label>
+      <label class="field"><span>Area (sets the map pin)</span>
+        <select name="area" required><option value="">Choose…</option>
+          {% for a, v in areas.items() %}<option value="{{ a }}" {% if form.area == a %}selected{% endif %}>{{ a }}, {{ v[0] }}</option>{% endfor %}</select></label>
+    </div>
+    <div class="row2">
+      <label class="field"><span>Street address</span><input name="address" value="{{ form.address or '' }}"></label>
+      <label class="field"><span>Clinic phone</span><input name="clinic_phone" value="{{ form.clinic_phone or '' }}" dir="ltr"></label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Timings and tokens</legend>
+    <div class="row4">
+      <label class="field"><span>Opens</span><input name="start_time" type="time" value="{{ form.start_time }}" required></label>
+      <label class="field"><span>Closes</span><input name="end_time" type="time" value="{{ form.end_time }}" required></label>
+      <label class="field"><span>Minutes per patient</span><input name="slot_min" type="number" min="3" max="60" value="{{ form.slot_min }}"></label>
+      <label class="field"><span>Max tokens a day</span><input name="max_tokens" type="number" min="1" max="200" value="{{ form.max_tokens }}"></label>
+    </div>
+    <div class="field"><span>Days you sit</span>
+      <div class="chips">{% set chosen = form.getlist('days') if form.getlist else ['Mon','Tue','Wed','Thu','Fri','Sat'] %}
+        {% for d in weekdays %}<label class="chip-check"><input type="checkbox" name="days" value="{{ d }}" {% if d in chosen %}checked{% endif %}><span>{{ d }}</span></label>{% endfor %}</div>
+    </div>
+    <div class="row2">
+      <label class="field"><span>Consultation fee (Rs)</span><input name="fee" type="number" min="0" max="50000" step="50" value="{{ form.fee }}"></label>
+      <label class="field"><span>Short bio for patients</span><input name="bio" value="{{ form.bio or '' }}" placeholder="What you treat, languages you speak"></label>
+    </div>
+  </fieldset>
+  <button class="btn btn-primary btn-lg" type="submit">Create clinic account</button>
+  <p class="muted small">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+</form>
+{% endblock %}

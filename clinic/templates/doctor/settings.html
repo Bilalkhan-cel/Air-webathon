@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf %}
+{% block title %}Clinic settings{% endblock %}
+{% block main_class %}wrap mid{% endblock %}
+{% block content %}
+<header class="page-head"><h1>Clinic settings</h1><p class="muted">What patients see when they search and book.</p></header>
+<form method="post" class="form card">
+  {{ csrf() }}
+  <label class="switch-row"><input type="checkbox" name="accepting" value="1" {% if doc.accepting %}checked{% endif %}><span><b>Taking bookings</b><small class="muted">Turn off when you are on leave. Patients will not see open tokens.</small></span></label>
+  <fieldset><legend>Timings and tokens</legend>
+    <div class="row4">
+      <label class="field"><span>Opens</span><input name="start_time" type="time" value="{{ doc.start_time }}"></label>
+      <label class="field"><span>Closes</span><input name="end_time" type="time" value="{{ doc.end_time }}"></label>
+      <label class="field"><span>Minutes per patient</span><input name="slot_min" type="number" min="3" max="60" value="{{ doc.slot_min }}"></label>
+      <label class="field"><span>Max tokens a day</span><input name="max_tokens" type="number" min="1" max="200" value="{{ doc.max_tokens }}"></label>
+    </div>
+    <div class="field"><span>Days you sit</span><div class="chips">{% for d in weekdays %}<label class="chip-check"><input type="checkbox" name="days" value="{{ d }}" {% if d in doc.day_list %}checked{% endif %}><span>{{ d }}</span></label>{% endfor %}</div></div>
+    <label class="field"><span>Consultation fee (Rs)</span><input name="fee" type="number" min="0" max="50000" step="50" value="{{ doc.fee }}"></label>
+  </fieldset>
+  <fieldset><legend>Profile</legend>
+    <div class="row2">
+      <label class="field"><span>Qualification</span><input name="qualification" value="{{ doc.qualification }}"></label>
+      <label class="field"><span>Years of experience</span><input name="experience" type="number" min="0" max="60" value="{{ doc.experience }}"></label>
+    </div>
+    <label class="field"><span>Bio</span><textarea name="bio" rows="3">{{ doc.bio }}</textarea></label>
+  </fieldset>
+  <fieldset><legend>Clinic</legend>
+    <div class="row2">
+      <label class="field"><span>Clinic name</span><input name="clinic_name" value="{{ doc.clinic.name }}"></label>
+      <label class="field"><span>Clinic phone</span><input name="clinic_phone" value="{{ doc.clinic.phone }}" dir="ltr"></label>
+    </div>
+    <label class="field"><span>Address</span><input name="address" value="{{ doc.clinic.address }}"></label>
+    <p class="muted small">{{ icon('pin', 'sm') }}{{ doc.clinic.area }}, {{ doc.clinic.city }} · <a href="{{ url_for('patient.doctor_profile', doctor_id=doc.id) }}" target="_blank">See your public page</a></p>
+  </fieldset>
+  <button class="btn btn-primary btn-lg" type="submit">Save</button>
+</form>
+{% endblock %}

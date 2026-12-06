@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, status_pill, num %}
+{% block title %}{{ t('my_tokens') }}{% endblock %}
+{% block main_class %}wrap mid{% endblock %}
+{% block content %}
+<h1>{{ t('my_tokens') }}</h1>
+{% for t_ in due %}
+<div class="flash ok">{{ icon('calendar') }}<p>{{ t('follow_up') }}: <strong>{{ t_.doctor.name }}</strong> ({{ (t_.date + timedelta(days=t_.follow_up_days))|day_label }})
+  <a href="{{ url_for('patient.doctor_profile', doctor_id=t_.doctor_id) }}#book">{{ t('book_again') }} →</a></p></div>
+{% endfor %}
+<h2 class="sec">{{ t('upcoming') }}</h2>
+{% for tok, lv in upcoming %}
+<a class="tok-row live" href="{{ url_for('patient.token', ref=tok.ref) }}" data-live="{{ tok.ref }}">
+  <span class="tok-num">{{ num(tok.number) }}</span>
+  <span class="tok-main"><strong>{{ tok.doctor.name }}</strong><span class="muted">{{ tok.doctor.clinic.name }} · {{ tok.date|day_label }}</span></span>
+  <span class="tok-end"><b data-f="eta">{{ num((lv.eta or tok.est_time)|ampm) }}</b><small><bdi dir="ltr" data-f="ahead">{{ lv.ahead }}</bdi> {{ t('ahead') }}</small></span>
+</a>
+{% else %}
+<div class="empty card"><p class="muted">{{ t('no_tokens') }}</p>
+  <div class="btn-row"><a class="btn btn-primary" href="{{ url_for('patient.home') }}">{{ t('find_doctor') }}</a><a class="btn btn-voice" href="{{ url_for('patient.voice') }}">{{ icon('mic', 'sm') }}{{ t('book_voice') }}</a></div></div>
+{% endfor %}
+
+<h2 class="sec">{{ t('past') }}</h2>
+<div class="history">
+{% for tok in past %}
+  <details class="visit">
+    <summary>
+      <span class="v-date"><b>{{ tok.date.strftime('%d') }}</b><small>{{ tok.date.strftime('%b') }}</small></span>
+      <span class="tok-main"><strong>{{ tok.doctor.name }}</strong><span class="muted">{{ spec_name(tok.doctor.specialty, current_lang()) }}{% if tok.diagnosis %} · {{ tok.diagnosis }}{% endif %}</span></span>
+      {{ status_pill(tok.status) }}
+    </summary>
+    {% if tok.status == 'done' %}
+    <div class="visit-body">
+      {% if tok.prescription %}<pre class="rx-text" dir="ltr">{{ tok.prescription }}</pre>{% endif %}
+      {% if tok.advice %}<p dir="auto" class="pre">{{ tok.advice }}</p>{% endif %}
+      <div class="btn-row"><a class="btn btn-ghost btn-sm" href="{{ url_for('patient.token', ref=tok.ref) }}">{{ icon('receipt', 'sm') }}Details</a>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('patient.doctor_profile', doctor_id=tok.doctor_id) }}#book">{{ t('book_again') }}</a></div>
+    </div>
+    {% endif %}
+  </details>
+{% else %}<p class="muted">–</p>{% endfor %}
+</div>
+{% endblock %}

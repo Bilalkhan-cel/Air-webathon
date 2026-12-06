@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, status_pill, num, stars %}
+{% block title %}{{ t('token_no') }} #{{ tok.number }}{% endblock %}
+{% block main_class %}wrap mid{% endblock %}
+{% block content %}
+{% set d = tok.doctor %}
+<a class="back" href="{{ url_for('patient.my_tokens') }}">{{ icon('back', 'sm') }}{{ t('my_tokens') }}</a>
+<section class="ticket" data-live="{{ tok.ref if tok.status in ('booked', 'in_consult') else '' }}">
+  <div class="ticket-top">
+    <div>
+      <p class="eyebrow">{{ t('token_no') }}</p>
+      <p class="ticket-num">{{ num(tok.number) }}</p>
+    </div>
+    <div class="ticket-meta">
+      {{ status_pill(tok.status) }}
+      <p><strong>{{ d.name }}</strong><br><span>{{ spec_name(d.specialty, current_lang()) }}</span></p>
+      <p>{{ d.clinic.name }}<br><span>{{ tok.date|day_label }}</span></p>
+    </div>
+  </div>
+  {% if tok.status in ('booked', 'in_consult') %}
+  <div class="alert-turn" data-f="turn" {% if not (live.your_turn or live.soon) %}hidden{% endif %}>
+    {{ icon('alert') }}<span data-f="turn-text">{{ t('your_turn') if live.your_turn else t('turn_soon') }}</span>
+  </div>
+  <div class="ticket-live">
+    <div><small>{{ t('now_serving') }}</small><b data-f="serving">{{ num(live.serving or '–') }}</b></div>
+    <div><small>{{ t('ahead') }}</small><b data-f="ahead">{{ num(live.ahead) }}</b></div>
+    <div class="eta"><small>{{ t('your_time') }}</small><b data-f="eta">{{ num((live.eta or tok.est_time)|ampm) }}</b></div>
+  </div>
+  <p class="ticket-note muted small">{% if live.is_today %}Updates live · based on {{ live.avg_min|round|int }} min per patient (learned from this doctor's real visits){% else %}Planned time. It updates live on the day.{% endif %}</p>
+  {% endif %}
+  <div class="ticket-foot">
+    <span>{{ icon('receipt', 'sm') }}{{ t('rs') }} {{ num('{:,}'.format(tok.amount)) }} ·
+      {% if tok.paid %}<b class="ok-t">{{ t('paid') }}{% if tok.pay_method != 'clinic' %} ({{ tok.pay_method|capitalize }}){% endif %}</b>{% else %}{{ t('unpaid') }}{% endif %}</span>
+    <span class="muted small">Ref <bdi dir="ltr">{{ tok.ref }}</bdi>{% if tok.channel == 'voice' %} · {{ icon('mic', 'sm') }}voice{% endif %}</span>
+  </div>
+</section>
+
+<div class="btn-row">
+  {% if not tok.paid and tok.status in ('booked', 'in_consult') %}
+  <a class="btn btn-primary" href="{{ url_for('patient.pay', ref=tok.ref) }}">{{ icon('wallet', 'sm') }}{{ t('pay_now') }}</a>
+  {% endif %}
+  {% if d.clinic.directions %}<a class="btn btn-ghost" href="{{ d.clinic.directions }}" target="_blank" rel="noopener">{{ icon('map', 'sm') }}{{ t('directions') }}</a>{% endif %}
+  {% if tok.status == 'booked' %}
+  <form method="post" action="{{ url_for('patient.cancel', ref=tok.ref) }}" onsubmit="return confirm('{{ t('cancel_token') }}?')">{{ csrf() }}<button class="btn btn-quiet" type="submit">{{ icon('x', 'sm') }}{{ t('cancel_token') }}</button></form>
+  {% endif %}
+</div>
+
+{% if tok.status == 'done' %}
+<section class="card rx">
+  <h2>{{ icon('pill') }}{{ t('prescription') }}</h2>
+  {% if tok.diagnosis %}<p><small class="muted">{{ t('diagnosis') }}</small><br><strong>{{ tok.diagnosis }}</strong></p>{% endif %}
+  {% if tok.prescription %}<pre class="rx-text" dir="ltr">{{ tok.prescription }}</pre>{% endif %}
+  {% if tok.advice %}<p><small class="muted">{{ t('advice') }}</small><br><span dir="auto" class="pre">{{ tok.advice }}</span></p>{% endif %}
+  {% if tok.follow_up_days %}<p class="follow">{{ icon('calendar', 'sm') }}{{ t('follow_up') }} {{ num(tok.follow_up_days) }} {{ t('days') }}
+    <a class="btn btn-primary btn-sm" href="{{ url_for('patient.doctor_profile', doctor_id=d.id) }}#book">{{ t('book_again') }}</a></p>{% endif %}
+</section>
+<section class="card">
+  {% if reviewed %}<h2>{{ t('rate_doctor') }}</h2>{{ stars(reviewed.rating) }}<p>{{ reviewed.comment }}</p>
+  {% else %}
+  <form method="post" action="{{ url_for('patient.review', ref=tok.ref) }}" class="form">
+    {{ csrf() }}<h2>{{ t('rate_doctor') }}</h2>
+    <div class="rate-pick" role="radiogroup">{% for i in range(5, 0, -1) %}<input type="radio" id="r{{ i }}" name="rating" value="{{ i }}" required><label for="r{{ i }}" title="{{ i }}">{{ icon('star') }}</label>{% endfor %}</div>
+    <label class="field"><span class="sr-only">Comment</span><textarea name="comment" rows="2" maxlength="400" placeholder="How was your visit?"></textarea></label>
+    <button class="btn btn-primary" type="submit">{{ t('submit') }}</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

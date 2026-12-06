@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf %}
+{% block title %}Earnings{% endblock %}
+{% block main_class %}wrap mid{% endblock %}
+{% block content %}
+<header class="page-head"><h1>Earnings</h1><p class="muted">Every token's fee in one place, collected at the counter or online.</p></header>
+<section class="stats">
+  <div class="stat"><small>Today</small><b>Rs {{ '{:,}'.format(today_amt) }}</b></div>
+  <div class="stat"><small>This month</small><b>Rs {{ '{:,}'.format(month_amt) }}</b></div>
+  <div class="stat"><small>Online (month)</small><b>Rs {{ '{:,}'.format(by_method.online) }}</b></div>
+  <div class="stat"><small>At counter (month)</small><b>Rs {{ '{:,}'.format(by_method.clinic) }}</b></div>
+</section>
+<section class="card">
+  <h2>Last 14 days</h2>
+  <div class="bars">{% for x in days %}<div class="bar" title="{{ x.d.strftime('%d %b') }}: Rs {{ '{:,}'.format(x.amt) }}"><i style="height: {{ (100 * x.amt / peak)|round|int }}%"></i><small>{{ x.d.strftime('%d') }}</small></div>{% endfor %}</div>
+</section>
+<div class="two">
+  <section class="card">
+    <h2>Fees still to collect</h2>
+    <ul class="list">{% for tk in unpaid %}<li><span>{{ tk.patient.name }} <small class="muted">{{ tk.date|day_label }} · #{{ tk.number }}</small></span>
+      <span>Rs {{ '{:,}'.format(tk.amount) }} <form method="post" action="{{ url_for('doctor.mark_paid', token_id=tk.id) }}" class="inline">{{ csrf() }}<button class="btn btn-ghost btn-xs">Mark paid</button></form></span></li>
+      {% else %}<li class="muted">Nothing pending. Every visit is paid.</li>{% endfor %}</ul>
+  </section>
+  <section class="card">
+    <h2>Online payments</h2>
+    <ul class="list">{% for p, tk in online %}<li><span>{{ tk.patient.name }} <small class="muted">{{ p.method|capitalize }} · <bdi dir="ltr">{{ p.txn }}</bdi></small></span><span>Rs {{ '{:,}'.format(p.amount) }}</span></li>
+      {% else %}<li class="muted">No online payments yet.</li>{% endfor %}</ul>
+    <p class="muted small">Sandbox wallets. Real JazzCash / Easypaisa merchant accounts plug in here.</p>
+  </section>
+</div>
+{% endblock %}

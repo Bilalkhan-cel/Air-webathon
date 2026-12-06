@@ -1,0 +1,20 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "shifa-q",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "-m",
+        "flask",
+        "--app",
+        "app",
+        "run",
+        "--port",
+        "5050",
+        "--debug"
+      ],
+      "port": 5050
+    }
+  ]
+}

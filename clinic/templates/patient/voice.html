@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, num %}
+{% block title %}{{ t('book_voice') }}{% endblock %}
+{% block body_class %}voice-page{% endblock %}
+{% block content %}
+<header class="page-head">
+  <h1>{{ t('voice_title') }}</h1>
+  <p class="muted">{{ t('speak_urdu') }}</p>
+</header>
+<div class="voice-grid">
+  <section class="card agent" aria-label="Agent">
+    <button class="orb" id="orb" type="button" aria-label="{{ t('start_talking') }}">
+      <span class="orb-ring"></span><span class="orb-core">{{ icon('mic') }}</span>
+    </button>
+    <p class="vstatus" id="vstatus" lang="ur" dir="rtl">{{ 'بات شروع کرنے کے لیے دبائیں' }}</p>
+    <div class="btn-row center">
+      {% if openhome %}<button class="btn btn-ghost btn-sm" id="vmode" type="button" data-mode="openhome">{{ icon('sparkle', 'sm') }}OpenHome voice</button>{% endif %}
+      <button class="btn btn-quiet btn-sm" id="vreset" type="button">{{ icon('history', 'sm') }}Start over</button>
+    </div>
+    <div class="chat" id="chat" aria-live="polite"></div>
+    <form class="say" id="say" autocomplete="off">
+      <input id="say-text" placeholder="{{ t('or_type') }}" aria-label="{{ t('or_type') }}" dir="auto" maxlength="400">
+      <button class="btn btn-primary" type="submit" aria-label="{{ t('send') }}">{{ icon('send', 'sm') }}</button>
+    </form>
+    <div class="hints" lang="ur" dir="rtl">
+      <button type="button" data-say="بچوں کا ڈاکٹر چاہیے">بچوں کا ڈاکٹر چاہیے</button>
+      <button type="button" data-say="مجھے بخار ہے، جی نائن میں">مجھے بخار ہے، جی نائن میں</button>
+      <button type="button" data-say="دانت میں درد ہے">دانت میں درد ہے</button>
+    </div>
+    <audio id="vaudio" hidden></audio>
+  </section>
+
+  <section class="card form-live" aria-label="{{ t('booking_form') }}">
+    <h2>{{ icon('receipt', 'sm') }}{{ t('booking_form') }} <span class="live-dot" title="Fills itself as you talk"></span></h2>
+    <ol class="steps" id="steps">
+      <li data-step="specialty"><span class="st-k">{{ t('specialty') }}</span><span class="st-v" data-v="specialty">–</span></li>
+      <li data-step="doctor"><span class="st-k">{{ t('doctor') }}</span><span class="st-v" data-v="doctor">–</span>
+        <ul class="opts" data-opts="doctors"></ul></li>
+      <li data-step="date"><span class="st-k">{{ t('day') }}</span><span class="st-v" data-v="date">–</span>
+        <ul class="opts" data-opts="dates"></ul></li>
+      <li data-step="symptoms"><span class="st-k">{{ t('problem') }}</span><span class="st-v" data-v="symptoms" dir="auto">–</span></li>
+      <li data-step="pay"><span class="st-k">{{ t('payment') }}</span><span class="st-v" data-v="pay">–</span></li>
+      <li data-step="confirm"><span class="st-k">{{ t('confirm_book') }}</span><span class="st-v" data-v="confirm">–</span></li>
+    </ol>
+    <div class="ticket mini" id="done-ticket" hidden>
+      <div class="ticket-top">
+        <div><p class="eyebrow">{{ t('token_no') }}</p><p class="ticket-num" data-t="number"></p></div>
+        <div class="ticket-meta"><p><strong data-t="doctor"></strong><br><span data-t="when"></span></p>
+          <p>{{ t('your_time') }}<br><b data-t="time"></b></p></div>
+      </div>
+      <div class="btn-row">
+        <a class="btn btn-primary" data-t="link" href="#">{{ t('view_token') }}</a>
+        <a class="btn btn-ghost" data-t="pay" href="#" hidden>{{ icon('wallet', 'sm') }}{{ t('pay_now') }}</a>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  window.SQ_VOICE = { openhome: {{ openhome|tojson }}, trigger: {{ trigger|tojson }}, stt: {{ stt_server|tojson }},
+    tokenUrl: {{ url_for('patient.token', ref='REF')|tojson }}, payUrl: {{ url_for('patient.pay', ref='REF')|tojson }} };
+</script>
+<script src="{{ url_for('static', filename='js/mic.js') }}"></script>
+<script src="{{ url_for('static', filename='js/voice.js') }}"></script>
+{% endblock %}

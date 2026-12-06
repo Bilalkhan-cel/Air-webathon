@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf %}
+{% block title %}Plan{% endblock %}
+{% block main_class %}wrap mid{% endblock %}
+{% block content %}
+<header class="page-head"><h1>Your plan</h1>
+  <p class="muted">{{ used }} tokens this month{% if limit %} of {{ limit }}{% endif %}. Less waiting-room crowd, fewer no-shows, fees collected before the visit.</p>
+  {% if limit %}<div class="meter"><i style="width: {{ [100, (100 * used / limit)|round|int]|min }}%"></i></div>{% endif %}
+</header>
+<section class="plans">
+  {% for k, p in plans.items() %}
+  <article class="card plan {{ 'current' if doc.plan == k }} {{ 'featured' if k == 'basic' }}">
+    <h2>{{ p.name }}</h2>
+    <p class="price">{% if p.price %}Rs {{ '{:,}'.format(p.price) }}<small>/month</small>{% else %}Free{% endif %}</p>
+    <p class="muted">{{ p.tokens ~ ' tokens a month' if p.tokens else 'Unlimited tokens' }}</p>
+    <ul>{% for f in p.features %}<li>{{ icon('check', 'sm') }}{{ f }}</li>{% endfor %}</ul>
+    {% if doc.plan == k %}<span class="btn btn-ghost btn-block" aria-disabled="true">Current plan</span>
+    {% else %}<form method="post" action="{{ url_for('doctor.change_plan', key=k) }}">{{ csrf() }}<button class="btn {{ 'btn-primary' if k != 'trial' else 'btn-ghost' }} btn-block">{{ 'Switch' if k == 'trial' else 'Upgrade' }}</button></form>{% endif %}
+  </article>
+  {% endfor %}
+</section>
+<p class="muted small center">Sandbox billing for the demo. Nothing is charged.{% if doc.plan_until %} Renews {{ doc.plan_until.strftime('%d %b %Y') }}.{% endif %}</p>
+{% endblock %}

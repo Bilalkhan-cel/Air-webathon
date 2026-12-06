@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, stars, num %}
+{% block title %}{{ t('hero_a') ~ t('hero_accent') ~ t('hero_b') }}{% endblock %}
+{% block body_class %}landing{% endblock %}
+{% block main_class %}lp{% endblock %}
+{% block content %}
+{% set ur = current_lang() == 'ur' %}
+
+<section class="lp-hero" aria-labelledby="lp-title">
+  {% set ph = "https://images.unsplash.com/photo-1711185697402-44155bf67785?q=70&auto=format&fit=crop&w=" %}
+  <img class="lp-photo" src="{{ ph }}1600" srcset="{{ ph }}800 800w, {{ ph }}1200 1200w, {{ ph }}1600 1600w, {{ ph }}2200 2200w"
+       sizes="100vw" alt="" fetchpriority="high" decoding="async">
+  <div class="lp-hero-in">
+    <div class="lp-copy">
+      <h1 id="lp-title">{{ t('hero_a') }}<span class="acc">{{ t('hero_accent') }}</span>{{ t('hero_b') }}</h1>
+      <p class="lp-sub">{{ t('hero_sub') }}</p>
+      <div class="lp-actions">
+        <a class="cta cta-speak" href="{{ url_for('patient.voice') }}">
+          <span class="cta-disc">{{ icon('mic') }}</span><span>{{ t('cta_speak') }}</span>
+        </a>
+        <a class="cta cta-search" href="#find" data-focus="q">{{ icon('search') }}<span>{{ t('cta_search') }}</span></a>
+      </div>
+    </div>
+
+    {% if ticket %}{% set d = ticket.doctor %}
+    <a class="tkt" href="{{ url_for('patient.token', ref=ticket.ref) if ticket.own else url_for('patient.doctor_profile', doctor_id=d.id) ~ '#book' }}"
+       {% if ticket.own %}data-live="{{ ticket.ref }}"{% endif %}>
+      <span class="tkt-main">
+        <span class="tkt-row">
+          <span class="tkt-label">{{ t('tk_yours') if ticket.own else t('tk_next_open') }}</span>
+          <span class="tkt-date">{{ ticket.date|day_label }}</span>
+        </span>
+        <span class="tkt-num"><bdi dir="ltr">#{{ ticket.number }}</bdi></span>
+        <span class="tkt-facts">
+          <span><small>{{ t('tk_doctor') }}</small><b>{{ d.name }}</b><i>{{ spec_name(d.specialty, current_lang()) }}</i></span>
+          <span><small>{{ t('tk_clinic') }}</small><b>{{ d.clinic.name }}</b><i>{{ AREA_UR[d.clinic.area] if ur else d.clinic.area }}</i></span>
+        </span>
+      </span>
+      <span class="tkt-stub">
+        <span class="tkt-time"><small>{{ t('tk_turn') }}</small><bdi dir="ltr" data-f="eta">{{ ticket.time|ampm }}</bdi></span>
+        <span class="tkt-go">{{ t('tk_view') if ticket.own else t('tk_book_this') }}{{ icon('arrow', 'sm') }}</span>
+      </span>
+    </a>
+    {% endif %}
+  </div>
+</section>
+
+<section id="find" class="lp-find" aria-labelledby="find-h">
+  <div class="lp-head">
+    <h2 id="find-h">{{ t('find_h') }}</h2>
+    <p><bdi dir="ltr">{{ n_doctors }}</bdi> {{ t('find_sub').format(c=n_clinics) }}</p>
+  </div>
+  <form class="search" method="get" action="{{ url_for('patient.home') }}#find" role="search">
+    {{ icon('search') }}
+    <input id="q" name="q" value="{{ q }}" placeholder="{{ t('search_ph') }}" aria-label="{{ t('search_ph') }}">
+    <select name="area" aria-label="{{ t('all_areas') }}">
+      <option value="">{{ t('all_areas') }}</option>
+      {% for a, v in areas.items() %}<option value="{{ a }}" {% if area == a %}selected{% endif %}>{{ AREA_UR[a] if ur else a }}</option>{% endfor %}
+    </select>
+    {% if spec %}<input type="hidden" name="spec" value="{{ spec }}">{% endif %}
+    <button class="btn btn-primary" type="submit">{{ icon('search', 'sm') }}<span class="sr-only">{{ t('find_doctor') }}</span></button>
+  </form>
+
+  <nav class="spec-row" aria-label="{{ t('specialty') }}">
+    <a class="spec {{ 'on' if not spec }}" href="{{ url_for('patient.home', area=area, q=q or None, _anchor='find') }}"><span class="spec-ic">{{ icon('logo') }}</span>{{ t('all_specialties') }}</a>
+    {% for k, s in SPECIALTIES.items() %}
+    <a class="spec {{ 'on' if spec == k }}" href="{{ url_for('patient.home', spec=k, area=area, q=q or None, _anchor='find') }}"><span class="spec-ic">{{ icon(s.icon) }}</span>{{ s.ur if ur else s.en }}</a>
+    {% endfor %}
+  </nav>
+
+  <div class="doc-grid">
+    {% set filtered = spec or area or q or show_all %}
+    {% for c in (cards if filtered else cards[:6]) %}{% set d = c.d %}
+    <article class="doc-card">
+      <a class="doc-top" href="{{ url_for('patient.doctor_profile', doctor_id=d.id) }}">
+        <span class="avatar">{{ d.name.replace('Dr. ', '')[:1] }}{{ d.name.split()[-1][:1] }}</span>
+        <span class="doc-id">
+          <strong>{{ d.name }}</strong>
+          <span class="muted">{{ spec_name(d.specialty, current_lang()) }} · {{ d.qualification }}</span>
+          <span class="rating">{% if c.rating %}{{ stars(c.rating) }} <b>{{ num(c.rating) }}</b> <span class="muted">({{ num(c.reviews) }})</span>{% else %}<span class="muted">New</span>{% endif %}</span>
+        </span>
+      </a>
+      <p class="doc-clinic">{{ icon('pin', 'sm') }}{{ d.clinic.name }}, {{ AREA_UR[d.clinic.area] if ur else d.clinic.area }}</p>
+      <div class="doc-facts">
+        <span><small>{{ t('fee') }}</small><b>{{ t('rs') }} {{ num('{:,}'.format(d.fee)) }}</b></span>
+        <span><small>{{ t('timings') }}</small><b>{{ num(d.start_time|ampm ~ '–' ~ d.end_time|ampm) }}</b></span>
+        <span><small>{{ t('next_token') }}</small>
+          {% if c.next %}<b class="next">{{ c.next.date|day_label }} · #{{ num(c.next.next_number) }} · <bdi dir="ltr" class="nowrap">{{ c.next.next_time|ampm }}</bdi></b>{% else %}<b class="muted">–</b>{% endif %}</span>
+      </div>
+      <a class="btn btn-primary btn-block" href="{{ url_for('patient.doctor_profile', doctor_id=d.id) }}#book">{{ t('book_token') }}</a>
+    </article>
+    {% else %}
+    <div class="empty card"><p>No doctors match. Try another speciality or area.</p></div>
+    {% endfor %}
+  </div>
+  {% if not filtered and cards|length > 6 %}
+  <a class="lp-all" href="{{ url_for('patient.home', all=1, _anchor='find') }}">{{ t('see_all').format(n=cards|length) }}{{ icon('arrow', 'sm') }}</a>
+  {% endif %}
+</section>
+
+{% if ticket %}{% set d = ticket.doctor %}
+
+<section class="lp-band lp-when" aria-labelledby="when-h">
+  <div class="lp-band-in">
+    <div class="lp-head">
+      <h2 id="when-h">{{ t('when_h') }}</h2>
+      <p>{{ t('when_p' if ticket.ahead else 'when_p0').format(d=d.name, m=ticket.avg|round|int, a=ticket.ahead, t=ticket.time|ampm) }}</p>
+    </div>
+    <ol class="qline" aria-label="{{ d.name }}">
+      {% for n, state in ticket.strip %}
+      <li class="q-{{ state }}"><b dir="ltr">{{ n }}</b>
+        {% if state == 'you' %}<small>{{ t('q_you') }} · <bdi dir="ltr">{{ ticket.time|ampm }}</bdi></small>
+        {% elif state == 'now' %}<small>{{ t('q_now') }}</small>
+        {% elif state == 'wait' %}<small>{{ t('q_wait') }}</small>
+        {% elif state == 'done' %}<small>{{ t('q_done') }}</small>{% endif %}</li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>
+{% endif %}
+
+<section class="lp-two" aria-labelledby="two-h">
+  <h2 id="two-h">{{ t('two_h') }}</h2>
+  <div class="lp-cols">
+    <div>
+      <h3>{{ icon('mic') }}{{ t('by_voice') }}</h3>
+      <ul><li>{{ t('by_voice_1') }}</li><li>{{ t('by_voice_2') }}</li><li>{{ t('by_voice_3') }}</li></ul>
+      <a class="lp-link" href="{{ url_for('patient.voice') }}">{{ t('cta_speak') }}{{ icon('arrow', 'sm') }}</a>
+    </div>
+    <div>
+      <h3>{{ icon('search') }}{{ t('by_search') }}</h3>
+      <ul><li>{{ t('by_search_1') }}</li><li>{{ t('by_search_2') }}</li><li>{{ t('by_search_3') }}</li></ul>
+      <a class="lp-link" href="#find" data-focus="q">{{ t('cta_search') }}{{ icon('arrow', 'sm') }}</a>
+    </div>
+  </div>
+</section>
+
+{% if not current_user.is_authenticated %}
+<section class="lp-clinic" aria-labelledby="clinic-h">
+  <div>
+    <h2 id="clinic-h">{{ t('clinic_h') }}</h2>
+    <p>{{ t('clinic_p') }}</p>
+  </div>
+  <a class="btn btn-ghost btn-lg" href="{{ url_for('auth.doctor_register') }}">{{ t('clinic_cta') }}{{ icon('arrow', 'sm') }}</a>
+</section>
+{% endif %}
+
+<section class="lp-close" aria-labelledby="close-h">
+  <h2 id="close-h">{{ t('close_h') }}</h2>
+  <p>{{ t('close_p') }}</p>
+  <a class="cta cta-speak" href="{{ url_for('patient.voice') }}"><span class="cta-disc">{{ icon('mic') }}</span><span>{{ t('cta_speak') }}</span></a>
+</section>
+
+<footer class="lp-foot">
+  <span class="brand"><span class="brand-mark">{{ icon('logo') }}</span><span>Shifa Q</span></span>
+  <a href="{{ url_for('auth.doctor_register') }}">{{ t('for_doctors') }}</a>
+  <a href="https://unsplash.com/photos/O0lzUeMMBm0" rel="noopener" target="_blank">{{ t('photo_credit') }}</a>
+</footer>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelectorAll('[data-focus]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      var target = document.getElementById('find'), input = document.getElementById(a.dataset.focus);
+      if (!target) return;
+      e.preventDefault();
+      var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+      history.replaceState(null, '', '#find');
+      if (input) setTimeout(function () { input.focus({ preventScroll: true }); }, still ? 0 : 450);
+    });
+  });
+</script>
+{% endblock %}

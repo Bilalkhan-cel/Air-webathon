@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, status_pill %}
+{% block title %}{{ p.name }}{% endblock %}
+{% block main_class %}wrap mid{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('doctor.patients') }}">{{ icon('back', 'sm') }}Patients</a>
+<section class="card pt-head">
+  <span class="avatar lg">{{ p.name[:1] }}{{ p.name.split()[-1][:1] }}</span>
+  <div>
+    <h1>{{ p.name }}</h1>
+    <p class="muted">{% if p.age %}{{ p.age }} yrs · {% endif %}{% if p.gender %}{{ 'Male' if p.gender == 'm' else 'Female' }} · {% endif %}<bdi dir="ltr">{{ p.phone }}</bdi></p>
+    <div class="facts">
+      <span>{{ icon('history', 'sm') }}{{ visits|selectattr('status', 'equalto', 'done')|list|length }} visits with you</span>
+      <span class="{{ 'warn-t' if risk >= 30 }}">{{ icon('alert', 'sm') }}Misses {{ risk }}% of tokens</span>
+    </div>
+  </div>
+</section>
+<h2 class="sec">Visit record</h2>
+<div class="history">
+{% for tk in visits %}
+  <details class="visit" {% if loop.first %}open{% endif %}>
+    <summary><span class="v-date"><b>{{ tk.date.strftime('%d') }}</b><small>{{ tk.date.strftime('%b') }}</small></span>
+      <span class="tok-main"><strong>{{ tk.diagnosis or tk.symptoms or 'Token #' ~ tk.number }}</strong><span class="muted">Token #{{ tk.number }}{% if tk.consult_minutes %} · {{ tk.consult_minutes|round|int }} min{% endif %}</span></span>
+      {{ status_pill(tk.status) }}</summary>
+    <div class="visit-body">
+      {% if tk.symptoms %}<p><small class="muted">Complaint</small><br><span dir="auto">{{ tk.symptoms }}</span></p>{% endif %}
+      {% if tk.prescription %}<pre class="rx-text" dir="ltr">{{ tk.prescription }}</pre>{% endif %}
+      {% if tk.advice %}<p dir="auto" class="pre">{{ tk.advice }}</p>{% endif %}
+      {% if tk.follow_up_days %}<p class="muted small">Follow-up in {{ tk.follow_up_days }} days</p>{% endif %}
+    </div>
+  </details>
+{% endfor %}
+</div>
+{% endblock %}

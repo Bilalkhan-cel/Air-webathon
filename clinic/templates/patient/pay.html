@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf, num %}
+{% block title %}{{ t('pay_now') }}{% endblock %}
+{% block main_class %}wrap narrow{% endblock %}
+{% block content %}
+<section class="card paybox {{ method }}">
+  <div class="sandbox">Sandbox · no real money moves</div>
+  <div class="pay-tabs">
+    <a href="?method=jazzcash" class="{{ 'on' if method == 'jazzcash' }} jc">JazzCash</a>
+    <a href="?method=easypaisa" class="{{ 'on' if method == 'easypaisa' }} ep">Easypaisa</a>
+  </div>
+  <p class="muted">{{ tok.doctor.name }} · {{ t('token_no') }} #{{ num(tok.number) }} · {{ tok.date|day_label }}</p>
+  <p class="pay-amt">{{ t('rs') }} {{ num('{:,}'.format(tok.amount)) }}</p>
+  <form method="post" class="form">
+    {{ csrf() }}<input type="hidden" name="method" value="{{ method }}">
+    <label class="field"><span>{{ 'JazzCash' if method == 'jazzcash' else 'Easypaisa' }} {{ t('phone') }}</span>
+      <input name="wallet" type="tel" inputmode="numeric" placeholder="03XXXXXXXXX" value="{{ current_user.phone }}" required dir="ltr"></label>
+    <button class="btn btn-primary btn-block btn-lg" type="submit">{{ t('pay_now') }} {{ t('rs') }} {{ num('{:,}'.format(tok.amount)) }}</button>
+  </form>
+  <a class="btn btn-quiet btn-block" href="{{ url_for('patient.token', ref=tok.ref) }}">{{ t('unpaid') }}</a>
+</section>
+{% endblock %}

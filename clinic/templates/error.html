@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ code }}{% endblock %}
+{% block content %}
+<section class="empty">
+  <p class="eyebrow">{{ code }}</p>
+  <h1>{{ 'Page not found' if code == 404 else 'Something went wrong' }}</h1>
+  <p class="muted">{{ 'The page you opened does not exist or was moved.' if code == 404 else 'Please try again in a moment.' }}</p>
+  <a class="btn btn-primary" href="{{ url_for('patient.home') }}">Go home</a>
+</section>
+{% endblock %}

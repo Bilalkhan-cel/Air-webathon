@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, stars, csrf, num %}
+{% block title %}{{ d.name }}{% endblock %}
+{% block content %}
+{% set ur = current_lang() == 'ur' %}
+<a class="back" href="{{ url_for('patient.home', spec=d.specialty) }}">{{ icon('back', 'sm') }}{{ t('find_doctor') }}</a>
+<div class="profile">
+  <div class="profile-main">
+    <section class="card doc-hero">
+      <span class="avatar lg">{{ d.name.replace('Dr. ', '')[:1] }}{{ d.name.split()[-1][:1] }}</span>
+      <div>
+        <h1>{{ d.name }}</h1>
+        <p class="muted">{{ spec_name(d.specialty, current_lang()) }} · {{ d.qualification }}</p>
+        <p class="rating">{% if rating %}{{ stars(rating) }} <b>{{ num(rating) }}</b> <span class="muted">{{ num(n_reviews) }} {{ t('reviews') }}</span>{% else %}<span class="muted">New on Shifa Q</span>{% endif %}</p>
+        <div class="facts">
+          <span>{{ icon('clock', 'sm') }}{{ num(d.experience) }} {{ t('years_exp') }}</span>
+          <span>{{ icon('wallet', 'sm') }}{{ t('fee') }} {{ t('rs') }} {{ num('{:,}'.format(d.fee)) }}</span>
+          <span>{{ icon('calendar', 'sm') }}{{ d.days.replace(',', ' · ') }}</span>
+          <span>{{ icon('clock', 'sm') }}{{ num(d.start_time|ampm ~ ' – ' ~ d.end_time|ampm) }}</span>
+          <span title="Learned from real consultations">{{ icon('users', 'sm') }}≈ {{ num(avg|round|int) }} min / patient</span>
+        </div>
+      </div>
+    </section>
+
+    {% if d.bio %}<section class="card"><h2>{{ t('about') }}</h2><p>{{ d.bio }}</p><p class="muted small">PMDC {{ d.pmdc }} · {{ d.languages }}</p></section>{% endif %}
+
+    <section class="card">
+      <h2>{{ t('clinic') }}</h2>
+      <p><strong>{{ d.clinic.name }}</strong><br><span class="muted">{{ d.clinic.address }}</span></p>
+      {% if d.clinic.map_embed %}
+      <div class="map"><iframe title="Map: {{ d.clinic.name }}" src="{{ d.clinic.map_embed }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+      <div class="btn-row">
+        <a class="btn btn-ghost" href="{{ d.clinic.directions }}" target="_blank" rel="noopener">{{ icon('map', 'sm') }}{{ t('directions') }}</a>
+        {% if d.clinic.phone %}<a class="btn btn-ghost" href="tel:{{ d.clinic.phone }}">{{ icon('phone', 'sm') }}<bdi dir="ltr">{{ d.clinic.phone }}</bdi></a>{% endif %}
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <h2>{{ t('reviews')|capitalize }}</h2>
+      {% if n_reviews %}
+      <div class="star-bars">{% for s, c in star_counts.items() %}<div><span>{{ s }}★</span><i><b style="width: {{ (100 * c / n_reviews)|round|int }}%"></b></i><span class="muted">{{ c }}</span></div>{% endfor %}</div>
+      {% endif %}
+      <ul class="reviews">
+        {% for r in reviews %}<li>{{ stars(r.rating) }}<p>{{ r.comment }}</p><span class="muted small">{{ r.patient.name.split()[0] }} · {{ r.created_at.strftime('%d %b') }}</span></li>
+        {% else %}<li class="muted">No reviews yet.</li>{% endfor %}
+      </ul>
+    </section>
+  </div>
+
+  <aside class="profile-side" id="book">
+    <form class="card book-card" method="post" action="{{ url_for('patient.book', doctor_id=d.id) }}">
+      {{ csrf() }}
+      <h2>{{ t('book_token') }}</h2>
+      {% if not d.accepting %}<p class="muted">This doctor is not taking bookings right now.</p>{% else %}
+      <p class="field-label">{{ t('choose_day') }}</p>
+      <div class="days">
+        {% for o in dates %}
+        <label class="day {{ 'full' if not o.left }}">
+          <input type="radio" name="date" value="{{ o.date }}" {% if loop.first and o.left %}checked{% endif %} {% if not o.left %}disabled{% endif %}>
+          <span class="day-l">{{ o.date|day_label }}</span>
+          <span class="day-n">#{{ num(o.next_number) }} · {{ num(o.next_time|ampm) }}</span>
+          <span class="day-left">{{ num(o.left) }} {{ t('tokens_left') }}</span>
+        </label>
+        {% else %}<p class="muted">No open days this week.</p>{% endfor %}
+      </div>
+      <label class="field"><span>{{ t('symptoms') }}</span><textarea name="symptoms" rows="2" maxlength="300"></textarea></label>
+      <p class="field-label">{{ t('pay_how') }}</p>
+      <div class="pay-opts">
+        <label class="pay"><input type="radio" name="pay_method" value="clinic" checked><span>{{ icon('wallet', 'sm') }}{{ t('pay_clinic') }}</span></label>
+        <label class="pay"><input type="radio" name="pay_method" value="jazzcash"><span class="jc">JazzCash</span></label>
+        <label class="pay"><input type="radio" name="pay_method" value="easypaisa"><span class="ep">Easypaisa</span></label>
+      </div>
+      {% if current_user.is_authenticated %}
+      <button class="btn btn-primary btn-block btn-lg" type="submit" {% if not dates %}disabled{% endif %}>{{ t('confirm_book') }} · {{ t('rs') }} {{ num('{:,}'.format(d.fee)) }}</button>
+      {% else %}
+      <a class="btn btn-primary btn-block btn-lg" href="{{ url_for('auth.login', next=request.path) }}">{{ t('login') }} → {{ t('book_token') }}</a>
+      {% endif %}
+      <a class="btn btn-ghost btn-block" href="{{ url_for('patient.voice') }}">{{ icon('mic', 'sm') }}{{ t('book_voice') }}</a>
+      {% endif %}
+    </form>
+  </aside>
+</div>
+{% endblock %}

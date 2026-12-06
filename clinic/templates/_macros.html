@@ -1,0 +1,17 @@
+{% macro icon(name, cls="") -%}
+<svg class="icon {{ cls }}" aria-hidden="true" focusable="false"><use href="#i-{{ name }}"/></svg>
+{%- endmacro %}
+
+{% macro csrf() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro stars(r, cls="") -%}
+<span class="stars {{ cls }}" aria-label="{{ r }} out of 5">{% for i in range(1, 6) %}<svg class="icon {{ 'on' if r and i <= (r + 0.25)|int else '' }}" aria-hidden="true"><use href="#i-star"/></svg>{% endfor %}</span>
+{%- endmacro %}
+
+{% macro status_pill(s) -%}
+<span class="pill st-{{ s }}">{{ t('status_' ~ s) }}</span>
+{%- endmacro %}
+
+{% macro num(v) -%}<bdi dir="ltr">{{ v }}</bdi>{%- endmacro %}

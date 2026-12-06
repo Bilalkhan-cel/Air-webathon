@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, csrf %}
+{% block title %}{{ t('signup') }}{% endblock %}
+{% block main_class %}wrap narrow{% endblock %}
+{% block content %}
+<section class="auth card">
+  <h1>{{ t('signup') }}</h1>
+  <p class="muted">{{ t('tagline') }}</p>
+  <form method="post" class="form">
+    {{ csrf() }}
+    <label class="field"><span>{{ t('name') }}</span><input name="name" autocomplete="name" value="{{ form.name or '' }}" required></label>
+    <label class="field"><span>{{ t('phone') }}</span>
+      <input name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="03001234567" value="{{ form.phone or '' }}" required dir="ltr"></label>
+    <div class="row2">
+      <label class="field"><span>{{ t('age') }}</span><input name="age" type="number" min="0" max="120" inputmode="numeric" value="{{ form.age or '' }}"></label>
+      <label class="field"><span>{{ t('gender') }}</span>
+        <select name="gender"><option value="">–</option><option value="m" {% if form.gender == 'm' %}selected{% endif %}>{{ t('male') }}</option><option value="f" {% if form.gender == 'f' %}selected{% endif %}>{{ t('female') }}</option></select></label>
+    </div>
+    <label class="field"><span>{{ t('password') }}</span><input name="password" type="password" minlength="6" autocomplete="new-password" required dir="ltr"></label>
+    <button class="btn btn-primary btn-block" type="submit">{{ t('signup') }}</button>
+  </form>
+  <p class="auth-alt"><a href="{{ url_for('auth.login') }}">{{ t('login') }}</a> · <a href="{{ url_for('auth.doctor_register') }}">{{ t('are_doctor') }}</a></p>
+</section>
+{% endblock %}

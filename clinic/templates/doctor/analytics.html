@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, stars %}
+{% block title %}Insights{% endblock %}
+{% block main_class %}wrap mid{% endblock %}
+{% block content %}
+<header class="page-head"><h1>Insights</h1><p class="muted">Last 30 days at {{ doc.clinic.name }}.</p></header>
+<section class="stats">
+  <div class="stat"><small>Patients seen</small><b>{{ seen }}</b></div>
+  <div class="stat"><small>Unique patients</small><b>{{ unique }}</b><span class="muted small">{{ returning }} came back</span></div>
+  <div class="stat"><small>No-show rate</small><b>{{ no_show }}%</b></div>
+  <div class="stat"><small>Avg visit</small><b>{{ avg|round(1) }} min</b><span class="muted small">used for wait times</span></div>
+  <div class="stat"><small>Paid online</small><b>{{ online_pct }}%</b></div>
+  <div class="stat"><small>Rating</small><b>{{ rating or '–' }}</b><span class="muted small">{{ n_reviews }} reviews</span></div>
+</section>
+<section class="card">
+  <h2>Patients per day</h2>
+  <div class="bars">{% for x in days %}<div class="bar" title="{{ x.d.strftime('%a %d %b') }}: {{ x.n }}"><i style="height: {{ (100 * x.n / peak)|round|int }}%"></i><small>{{ x.d.strftime('%d') }}</small></div>{% endfor %}</div>
+</section>
+<div class="two">
+  <section class="card">
+    <h2>Busiest hours</h2>
+    <div class="hbars">{% for h, n in hours.items() %}<div><span>{{ '%02d:00'|format(h)|ampm }}</span><i><b style="width: {{ (100 * n / hour_peak)|round|int }}%"></b></i><span class="muted">{{ n }}</span></div>{% else %}<p class="muted">No visits yet.</p>{% endfor %}</div>
+  </section>
+  <section class="card">
+    <h2>How patients book</h2>
+    {% set total_c = (channels.web or 0) + (channels.voice or 0) %}
+    <div class="hbars">
+      <div><span>Web form</span><i><b style="width: {{ (100 * (channels.web or 0) / (total_c or 1))|round|int }}%"></b></i><span class="muted">{{ channels.web or 0 }}</span></div>
+      <div><span>Urdu voice</span><i><b class="amber" style="width: {{ (100 * (channels.voice or 0) / (total_c or 1))|round|int }}%"></b></i><span class="muted">{{ channels.voice or 0 }}</span></div>
+    </div>
+    <h2 class="mt">Latest reviews</h2>
+    <ul class="reviews">{% for r in reviews %}<li>{{ stars(r.rating) }}<p>{{ r.comment }}</p></li>{% else %}<li class="muted">No reviews yet.</li>{% endfor %}</ul>
+  </section>
+</div>
+{% endblock %}

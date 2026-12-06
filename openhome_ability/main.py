@@ -5,18 +5,17 @@ the one-time link code by itself. This Ability swaps the code for a bearer token
 every sentence to Shifa Q's server, which runs the booking dialog and fills the patient's form live.
 All logic lives on the server, so this file never needs changing when the dialog improves.
 """
-import json
-import os
+import asyncio
 import re
 
-import aiohttp
+import requests
 
 from src.agent.capability import MatchingCapability
 from src.agent.capability_worker import CapabilityWorker
 from src.main import AgentWorker
 
 API_BASE = "https://YOUR-SHIFAQ-APP.vercel.app"      # set to your deployed Shifa Q address
-TIMEOUT = aiohttp.ClientTimeout(total=20)
+TIMEOUT = 20                                          # seconds
 EXIT = ("بس", "خدا حافظ", "اللہ حافظ", "ختم", "stop", "bye")
 DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
 
@@ -37,11 +36,8 @@ class ShifaTokenCapability(MatchingCapability):
     worker: AgentWorker = None
     capability_worker: CapabilityWorker = None
 
-    @classmethod
-    def register_capability(cls) -> "MatchingCapability":
-        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json"), encoding="utf-8") as f:
-            data = json.load(f)
-        return cls(unique_name=data["unique_name"], matching_hotwords=data["matching_hotwords"])
+    # Do not change the following tag: OpenHome fills in the registration (file reads are blocked in abilities).
+    #{{register capability}}
 
     def call(self, worker: AgentWorker):
         self.worker = worker
@@ -52,11 +48,12 @@ class ShifaTokenCapability(MatchingCapability):
         headers = {"Content-Type": "application/json"}
         if token:
             headers["Authorization"] = f"Bearer {token}"
+        def post():
+            r = requests.post(API_BASE.rstrip("/") + path, json=payload, headers=headers, timeout=TIMEOUT)
+            return r.json()
         try:
-            async with aiohttp.ClientSession(timeout=TIMEOUT) as s:
-                async with s.post(API_BASE.rstrip("/") + path, json=payload, headers=headers) as r:
-                    data = await r.json(content_type=None)
-                    return data if isinstance(data, dict) else {}
+            data = await asyncio.to_thread(post)                 # keep the voice loop free while waiting
+            return data if isinstance(data, dict) else {}
         except Exception as e:                                   # network down, bad JSON, timeout
             self.worker.editor_logging_handler.error(f"Shifa Q API error: {e}")
             return {}

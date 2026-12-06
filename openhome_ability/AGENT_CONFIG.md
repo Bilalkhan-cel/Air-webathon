@@ -79,7 +79,7 @@ In English, so you know what it says:
 1. In OpenHome, open **Abilities** and create a new one.
 2. Upload `main.py` and `config.json` from this folder.
 3. In `main.py`, set `API_BASE` (line 18) to your deployed Shifa Q address, for example `https://shifaq.vercel.app`. Do not put a `/` at the end.
-4. Trigger words come from `config.json`: `شفا ٹوکن`, `شفا کیو`, `shifa token`, `shifa q`.
+4. Trigger words: add `شفا ٹوکن`, `شفا کیو`, `shifa token`, `shifa q` in the Ability's trigger-words field in OpenHome (they are also listed in `config.json`). `main.py` keeps the `#{{register capability}}` line as is: OpenHome fills it in, because abilities may not read files.
 5. Add the Ability to the `Shifa Q` agent and save.
 
 ## 3. Connect Shifa Q to the agent
